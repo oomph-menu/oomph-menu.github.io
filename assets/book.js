@@ -78,6 +78,8 @@
     fresh.removeAttribute('style');
     if (book.parentNode) book.parentNode.insertBefore(fresh, book); else stage.appendChild(fresh);
     var hadFocus = book.contains(document.activeElement);
+    // A page still turning: finish it first so its 'flip' event (the new current page) is not lost.
+    try { if (pf.getState() !== 'read') pf.getRender().finishAnimation(); } catch (e) { /* ignore */ }
     // StPageFlip's drawing loop (requestAnimationFrame) never stops, even after destroy(): the old book
     // would keep rewriting the styles of these same page elements every frame and fight the new one
     // (pages jumping, hidden or blank). Switch the old instance's drawing off first.
@@ -144,10 +146,10 @@
     if (fallbackOn) {
       if (!book.isConnected || !el.isConnected) return 'broken';
     } else {
+      if (pf && pf.getState && pf.getState() !== 'read') return 'busy';   // mid-flip: judge it afterwards
       if (forceFail) return 'broken';
       if (!pf || !book.isConnected) return measure().hidden ? 'loading' : 'broken';
       if (!el.isConnected || !book.contains(el)) return 'broken';
-      if (pf.getState && pf.getState() !== 'read') return 'busy';   // mid-flip: judge it afterwards
     }
     var r = el.getBoundingClientRect();
     if (getComputedStyle(el).display === 'none' || r.width < 20 || r.height < 20) return 'broken';
@@ -182,7 +184,7 @@
   }
 
   // ---------- fallback: simple swipe pager (one page per screen, native scroll-snap) ----------
-  var fbTicking = false;
+  var fbTicking = false, fbTarget = null, fbTargetTimer = null;
   function fallback() {
     if (fallbackOn) return;
     fallbackOn = true;
@@ -199,10 +201,18 @@
       fbTicking = true;
       requestAnimationFrame(function () {
         fbTicking = false;
-        var i = Math.max(0, Math.min(total - 1, Math.round(book.scrollLeft / (book.clientWidth || 1))));
+        var w = book.clientWidth || 1;
+        if (fbTarget !== null) {               // a ‹ › / key scroll is on its way: don't jump back to pages it passes
+          if (Math.abs(book.scrollLeft - fbTarget * w) > 2) return;
+          fbTarget = null;
+        }
+        var i = Math.max(0, Math.min(total - 1, Math.round(book.scrollLeft / w)));
         if (i !== current) onPageChange(i);
       });
     }, { passive: true });
+    // A finger on the pager takes over from any button scroll.
+    book.addEventListener('touchstart', function () { fbTarget = null; }, { passive: true });
+    book.addEventListener('wheel', function () { fbTarget = null; }, { passive: true });
     book.scrollLeft = current * book.clientWidth;
     render();
     setTimeout(checkHealth, 800);
@@ -249,6 +259,9 @@
 
   function fbGoTo(i) {
     i = Math.max(0, Math.min(total - 1, i));
+    fbTarget = i;                              // quick repeated taps build on the target, not on a half-way position
+    clearTimeout(fbTargetTimer);
+    fbTargetTimer = setTimeout(function () { fbTarget = null; }, 1500);
     book.scrollTo({ left: i * book.clientWidth, behavior: reduceMotion ? 'auto' : 'smooth' });
     onPageChange(i);
   }

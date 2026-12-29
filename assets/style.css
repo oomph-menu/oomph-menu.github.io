@@ -43,6 +43,8 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
 [data-mode=landscape] .book::before{inset:3px -5px -5px}
 [data-mode=landscape][data-page="1"] .book{transform:translateX(-25%)}[data-mode=landscape][data-page="1"] .book::before{left:calc(50% + 3px)}
 [data-mode=landscape][data-page="12"] .book{transform:translateX(25%)}[data-mode=landscape][data-page="12"] .book::before{right:calc(50% + 3px)}
+/* backup swipe pager (book.js adds .fallback-track): no book, so no page edges or spine shading */
+.book.fallback-track::before,.book.fallback-track .page::after{content:none}
 
 .controls{z-index:2;display:grid;grid-template-columns:52px 52px minmax(0,1fr) 52px;align-items:center;gap:12px 10px;padding:4px 20px calc(20px + env(safe-area-inset-bottom))}
 .controls button{width:52px;height:52px;padding:0;border-radius:50%;background:rgba(255,255,255,.13);border:1px solid rgba(255,255,255,.4);transition:opacity .2s}
