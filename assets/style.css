@@ -1,0 +1,109 @@
+/* Oomph menu site, direction A "dark green editorial" (owner: Design). Loaded after book.css.
+   Lettering, hours and photos in brand/ are cut from the menus themselves. No external requests. */
+*{box-sizing:border-box}html,body{margin:0;height:100%}
+body{font-family:"Avenir Next","Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;-webkit-font-smoothing:antialiased;color:var(--ink);background:var(--bg)}
+img{display:block;max-width:100%;height:auto}h1,h2,p{margin:0}a{color:inherit;text-decoration:none}
+button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:3px solid var(--ink);outline-offset:4px}
+.menu,.landing{--green:#25342b;--bg:#25342b;--ink:#fff}.menu.dinner{--bg:#fff;--ink:#25342b}
+
+/* ---------- opening screen ---------- */
+.opening{position:fixed;inset:0;z-index:5;overflow:hidden;background:#121a15;transition:opacity .55s,transform .75s cubic-bezier(.7,0,.2,1),visibility 0s .75s}
+.opened .opening{opacity:0;transform:translateY(-6%);visibility:hidden}
+.opening .photo{position:absolute;inset:0;width:100%;height:76%;object-fit:cover;object-position:42% 50%}
+.brunch .opening::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(18,26,21,0) 50%,rgba(18,26,21,.75) 67%,#121a15 76%)}
+.opening .copy{position:absolute;z-index:1;inset:auto 0 0;padding:0 28px max(34px,env(safe-area-inset-bottom));display:grid;justify-items:center;gap:18px;text-align:center}
+.opening .logo{width:92px}.opening .title{width:min(300px,78vw)}.opening .hours{width:112px}.opening .loc{width:190px}
+.meta{display:flex;align-items:center;justify-content:center;gap:18px}.meta::before,.meta::after{content:"";width:44px;height:1px;background:currentColor;opacity:.5}
+.open{display:flex;align-items:center;justify-content:center;gap:12px;width:100%;max-width:340px;min-height:54px;border-radius:999px;background:#fff;color:var(--green);font-size:16px;font-weight:600;letter-spacing:.04em;box-shadow:0 10px 30px rgba(0,0,0,.22)}
+.open svg{width:22px;height:10px;flex:none}
+.dinner .opening{background:#fff}.dinner .open{background:var(--green);color:#fff}
+.dinner .opening .photo{inset:5% auto auto 50%;width:min(98vw,calc(62vh*.868));width:min(98vw,calc(62dvh*.868));max-width:none;height:auto;transform:translateX(-50%);object-fit:contain}
+.dinner .opening .title{width:138px}
+
+/* ---------- the book ---------- */
+.reader{position:fixed;inset:0;min-height:0;display:grid;grid-template:auto minmax(0,1fr) auto/minmax(0,1fr);overflow:hidden;overflow:clip}
+.brunch .reader{background:radial-gradient(120% 70% at 50% 40%,#3d5447 0,#25342b 55%,#18231d 100%)}
+.dinner .reader{background:radial-gradient(120% 70% at 50% 40%,#fff 0,#fff 45%,#e9eae6 100%)}
+.reader::after{content:"";position:absolute;z-index:0;left:-6%;bottom:-4.5vw;width:112%;aspect-ratio:457/152;background:url(oomph-white.png) center/contain no-repeat;opacity:.055;pointer-events:none}
+.dinner .reader::after{background-image:url(oomph-green.png)}
+.bar{z-index:2;display:flex;align-items:center;justify-content:space-between;padding:calc(6px + env(safe-area-inset-top)) 20px 6px;background:rgba(37,52,43,.4);backdrop-filter:blur(14px)}
+.dinner .bar{background:rgba(255,255,255,.5)}
+.home{display:flex;align-items:center;min-height:44px}.home img{height:27px;width:auto}
+.bar h1{font-size:15px}.bar h1 img{height:9px;width:auto}.dinner .bar h1 img{height:11px}
+.stage{position:relative;z-index:1;min-width:0;min-height:0;padding:12px 16px 16px;overflow:visible}
+.book{position:relative;transition:transform .45s ease}
+/* the stack of pages under the open one, and the shadow on the table */
+.book::before{content:"";position:absolute;inset:3px -5px -5px 3px;border-radius:2px 4px 4px 2px;background:repeating-linear-gradient(90deg,#fffdf7 0 1px,#d8d1c1 1px 2px);box-shadow:0 26px 40px rgba(0,0,0,.42),0 6px 14px rgba(0,0,0,.28)}
+.dinner .book::before{box-shadow:0 24px 38px rgba(37,52,43,.28),0 5px 12px rgba(37,52,43,.18)}
+.book .page{background:#fbf7ec}
+.book .page img{object-fit:fill}
+.book .page::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,rgba(0,0,0,.28) 0,rgba(0,0,0,.08) 3%,rgba(255,255,255,.10) 5%,transparent 10%)}
+.book .page.--left::after{background:linear-gradient(270deg,rgba(0,0,0,.32) 0,rgba(0,0,0,.09) 5%,transparent 12%)}
+[data-mode=landscape] .book::before{inset:3px -5px -5px}
+[data-mode=landscape][data-page="1"] .book{transform:translateX(-25%)}[data-mode=landscape][data-page="1"] .book::before{left:calc(50% + 3px)}
+[data-mode=landscape][data-page="12"] .book{transform:translateX(25%)}[data-mode=landscape][data-page="12"] .book::before{right:calc(50% + 3px)}
+
+.controls{z-index:2;display:grid;grid-template-columns:52px 52px minmax(0,1fr) 52px;align-items:center;gap:12px 10px;padding:4px 20px calc(20px + env(safe-area-inset-bottom))}
+.controls button{width:52px;height:52px;padding:0;border-radius:50%;background:rgba(255,255,255,.13);border:1px solid rgba(255,255,255,.4);transition:opacity .2s}
+.dinner .controls button{background:rgba(37,52,43,.09);border-color:rgba(37,52,43,.4)}
+.controls .next,.dinner .controls .next{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.controls button:disabled{opacity:.35;cursor:default}
+.controls svg{width:22px;height:22px;stroke-width:1.75}
+.controls .prev{order:1}.controls .zoom{order:2}.controls .mid{order:3;display:block;text-align:center;min-width:0}.controls .next{order:4}
+.controls .counter{font-size:16px;font-weight:600;letter-spacing:.06em}
+.controls .progress{width:auto;max-width:150px;height:2px;margin:9px auto 0;border-radius:2px;background:rgba(255,255,255,.3);opacity:1}.dinner .controls .progress{background:rgba(37,52,43,.25)}
+.controls .progress i{background:var(--ink);border-radius:2px;transition:width .4s}
+.controls .hint{order:0;grid-column:1/-1;font-size:13.5px;line-height:1.35}
+.controls .hint[hidden]{display:block;visibility:hidden}
+.note{display:none}
+
+/* zoomed page */
+.zoom-view{background:#18231d}.zoom-view::backdrop{background:#18231d}
+.zoom-view :focus-visible{outline-color:#fff}
+.zoom-bar{padding:calc(8px + env(safe-area-inset-top)) 14px 8px;gap:10px}
+.zoom-bar button{min-width:48px;height:48px;border-radius:24px;background:#fff;color:#25342b;font:600 17px/1 "Avenir Next","Segoe UI",Roboto,Arial,sans-serif}
+.zoom-bar .zoom-out,.zoom-bar .zoom-in{font-size:24px;padding:0}.zoom-bar button:disabled{opacity:.4}
+.zoom-bar .zoom-close{margin-left:auto;order:3;padding:0 20px}.zoom-bar{justify-content:flex-start}
+
+/* ---------- landing page ---------- */
+.landing{min-height:100vh;min-height:100dvh;height:auto;display:flex;flex-direction:column;background:radial-gradient(110% 60% at 50% 0,#3d5447 0,#25342b 60%,#1b2720 100%)}
+.landing header{padding:26px 20px 20px;display:grid;justify-items:center;gap:16px}.landing .logo{height:28px;width:auto}.landing .tag{width:min(248px,64vw)}
+.cards{flex:1;display:grid;gap:12px;padding:0 14px;grid-auto-rows:minmax(228px,1fr)}
+.card{position:relative;overflow:hidden;border-radius:6px;isolation:isolate;box-shadow:0 14px 30px rgba(0,0,0,.28)}
+.card:focus-visible{outline-offset:-8px}
+.card picture img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-1;transition:transform .8s}.card:hover picture img{transform:scale(1.03)}
+.card.b picture img{object-position:50% 47%}.card.d picture img{object-position:50% 34%}
+.card::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,rgba(12,18,14,.05) 35%,rgba(12,18,14,.82))}
+.row{position:absolute;inset:auto 18px 16px;display:flex;justify-content:space-between;align-items:flex-end;gap:10px}
+.card h2{font-size:23px;line-height:1;font-weight:600;letter-spacing:.3em;text-transform:uppercase}.card .hours{width:104px;margin-top:12px}
+.go{flex:none;width:46px;height:46px;border-radius:50%;background:#fff;color:var(--green);display:grid;place-items:center}.go svg{width:20px;height:9px}
+.landing footer{padding:20px 0 26px;display:grid;justify-items:center}.landing footer img{width:188px}
+
+/* ---------- short phones ---------- */
+@media (orientation:portrait) and (max-height:680px){
+ .opening .logo{display:none}.opening .copy{gap:14px;padding-bottom:24px}.opening .photo{height:66%}
+ .brunch .opening::after{background:linear-gradient(180deg,rgba(18,26,21,0) 42%,rgba(18,26,21,.85) 60%,#121a15 66%)}
+ .dinner .opening .photo{inset:3% auto auto 50%;height:auto;width:min(98vw,calc(60vh*.868));width:min(98vw,calc(60dvh*.868))}
+}
+/* ---------- phone on its side, and wide screens: open book, controls at the sides ---------- */
+@media (orientation:landscape){
+ .brunch .opening .photo{width:56%;height:100%;object-position:50% 42%}.brunch .opening::after{background:linear-gradient(90deg,rgba(18,26,21,0) 34%,#121a15 56%)}
+ .opening .copy{inset:0 0 0 54%;align-content:center;padding:20px 40px;gap:14px}.opening .logo{width:78px}
+ .dinner .opening .photo{inset:50% auto auto 4%;transform:translateY(-50%);width:auto;height:96vh;height:96dvh;max-width:52vw}
+ .reader{grid-template:minmax(0,1fr)/minmax(0,1fr)}
+ .stage{grid-area:1/1;padding:14px calc(88px + env(safe-area-inset-right)) 16px calc(88px + env(safe-area-inset-left))}
+ .bar{grid-area:1/1;align-self:start;justify-self:start;background:none!important;backdrop-filter:none;padding:4px 14px 4px calc(14px + env(safe-area-inset-left))}.home img{height:20px}
+ .bar h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+ .controls{display:contents}.controls button{position:absolute;z-index:3}
+ .controls .prev{left:calc(20px + env(safe-area-inset-left));top:calc(50% - 26px)}.controls .next{right:calc(20px + env(safe-area-inset-right));top:calc(50% - 26px)}.controls .zoom{right:calc(20px + env(safe-area-inset-right));top:14px}
+ .controls .mid{position:absolute;z-index:2;right:calc(8px + env(safe-area-inset-right));bottom:18px;width:76px}.controls .counter{font-size:13px;letter-spacing:0;white-space:nowrap}
+ .controls .hint,.controls .hint[hidden]{display:none}
+ .landing{display:grid;grid-template:1fr auto/30% 1fr;height:100vh;height:100dvh;min-height:300px}.landing header{align-content:center}.cards{grid-area:1/2/3/3;grid-template-columns:1fr 1fr;grid-auto-rows:auto;padding:14px}.landing footer img{width:150px}
+}
+@media (min-width:900px) and (min-height:601px){
+ .home img{height:32px}.bar{padding:16px 24px}.stage{padding:40px 150px 44px}.controls .counter{font-size:16px}.controls .mid{width:110px;right:24px;bottom:28px}
+ .controls .prev{left:44px}.controls .next{right:44px}.controls .zoom{right:44px;top:28px}
+ .opening .logo{width:120px}.opening .copy{gap:26px}.opening .title{width:min(420px,34vw)}.dinner .opening .title{width:190px}
+}
+@media (prefers-reduced-motion:reduce){.opening,.book,.card picture img,.controls .progress i{transition:none}}

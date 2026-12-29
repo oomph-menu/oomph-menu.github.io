@@ -1,0 +1,198 @@
+// Oomph menu book (owner: Development). Uses StPageFlip 2.0.7 (MIT), vendored in assets/vendor/page-flip/.
+// - Upright phone: one page at a time with a page-curl flip. Wide screens: two-page spreads, covers single.
+// - Drag or swipe a corner, tap a page edge, the ‹ › buttons, or arrow / PageUp / PageDown / Home / End keys.
+// - The zoom button opens the visible page(s) full screen, where native pinch-zoom and +/− work.
+// - prefers-reduced-motion: pages change instantly instead of curling.
+// No network requests besides the page images.
+(function () {
+  'use strict';
+  var book = document.getElementById('book');
+  if (!book || !window.St || !window.St.PageFlip) return;
+  var stage = book.parentElement;
+  var pages = Array.prototype.slice.call(book.querySelectorAll('.page'));
+  var total = pages.length;
+  var firstImg = pages[0].querySelector('img');
+  var RATIO = firstImg.width / firstImg.height;          // page width / height, from the img attributes
+  var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  var prevBtn = document.querySelector('.controls .prev');
+  var nextBtn = document.querySelector('.controls .next');
+  var zoomBtn = document.querySelector('.controls .zoom');
+  var counter = document.querySelector('.controls .counter');
+  var bar = document.querySelector('.controls .progress i');
+  var hint = document.querySelector('.controls .hint');
+
+  var pf = null, current = 0, mode = '', size = '';
+
+  // Decide single page or two-page spread, and the page size that fits the stage.
+  function measure() {
+    var cs = getComputedStyle(stage);
+    var W = stage.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+    var H = stage.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+    var single = Math.min(W, H * RATIO);
+    var spread = Math.min(W / 2, H * RATIO);
+    var m = spread >= single * 0.9 ? 'spread' : 'single';  // spreads only when pages stay about as big
+    var pw = Math.floor(m === 'spread' ? spread : single);
+    return { mode: m, w: pw, h: Math.floor(pw / RATIO), hidden: W < 60 || H < 60 };
+  }
+
+  function visiblePages() {                // 1-based page numbers currently shown
+    if (!pf) return [current + 1];
+    var spread = pf.getOrientation() === 'landscape';
+    if (!spread || current === 0 || current === total - 1) return [current + 1];
+    var left = current % 2 === 1 ? current : current - 1;  // with a single cover, spreads are (1,2), (3,4), …
+    return [left + 1, Math.min(left + 2, total)];
+  }
+
+  function render() {
+    var v = visiblePages();
+    counter.textContent = (v.length > 1 ? v[0] + '–' + v[1] : v[0]) + ' / ' + total;
+    if (bar) bar.style.setProperty('--p', (v[v.length - 1] / total).toFixed(3));
+    prevBtn.disabled = v[0] <= 1;
+    nextBtn.disabled = v[v.length - 1] >= total;
+    for (var i = 0; i < total; i++) pages[i].setAttribute('aria-hidden', v.indexOf(i + 1) === -1 ? 'true' : 'false');
+    document.body.dataset.page = String(v[0]);
+    document.body.dataset.mode = pf ? pf.getOrientation() : '';
+  }
+
+  function onPageChange(i) {
+    if (i !== current && hint && !hint.hidden) hint.hidden = true;  // hide the tip after the first turn
+    current = i;
+    render();
+  }
+
+  function build() {
+    var m = measure();
+    if (m.hidden) return;                        // stage not visible yet (opening cover): wait
+    if (pf && m.mode === mode && m.w + 'x' + m.h === size) return;
+    if (pf) {                                    // StPageFlip removes the pages on destroy: put them back
+      pf.destroy();
+      pages.forEach(function (p) { p.removeAttribute('style'); book.appendChild(p); });
+    }
+    mode = m.mode; size = m.w + 'x' + m.h;
+    book.style.width = (mode === 'spread' ? 2 * m.w : m.w) + 'px';
+    book.style.height = m.h + 'px';
+    pf = new window.St.PageFlip(book, {
+      width: m.w, height: m.h, size: 'fixed', autoSize: false,
+      usePortrait: true,                         // block narrower than 2 pages → one page at a time
+      showCover: true, drawShadow: true, maxShadowOpacity: 0.5,
+      flippingTime: reduceMotion ? 1 : 700,
+      mobileScrollSupport: false, swipeDistance: 30, showPageCorners: !reduceMotion,
+      startPage: current,
+    });
+    pf.loadFromHTML(pages);
+    pf.on('flip', function (e) { onPageChange(e.data); });
+    fixPortraitDragRelease(pf);
+    current = pf.getCurrentPageIndex();
+    render();
+  }
+
+  // StPageFlip only completes a dragged page if it is released past x <= 0. In a two-page spread that is
+  // the spine, but on an upright phone (one page) it is the book's far edge, so a slow drag snaps back.
+  // Here, on one-page view, releasing past the middle of the page completes the flip instead.
+  // (Wraps the library at runtime; the vendored file is unchanged.)
+  // Where the finger / mouse first went down decides the intended direction: right part of the page =
+  // forward (0), left part = back (1). A flip the library starts later in the same drag (e.g. a back flip
+  // that begins while dragging left on the last page) keeps the library's own rule and springs back.
+  var dragIntent = -1;
+  function noteDragStart(x) {
+    var r = book.getBoundingClientRect();
+    var f = (x - r.left) / r.width;
+    dragIntent = f >= 0.6 ? 0 : f <= 0.4 ? 1 : -1;
+  }
+  book.addEventListener('mousedown', function (e) { noteDragStart(e.clientX); }, true);
+  book.addEventListener('touchstart', function (e) { if (e.touches[0]) noteDragStart(e.touches[0].clientX); }, { capture: true, passive: true });
+
+  function fixPortraitDragRelease(flipBook) {
+    var fc = flipBook.getFlipController && flipBook.getFlipController();
+    if (!fc || typeof fc.stopMove !== 'function' || typeof fc.animateFlippingTo !== 'function') return;
+    var original = fc.stopMove;
+    fc.stopMove = function () {
+      // A flip against the drag's intent (e.g. dragging left on the last page starts a BACK flip
+      // part-way through): always spring back instead of turning the "wrong" way.
+      if (this.calc && dragIntent !== -1 && this.calc.getDirection() !== dragIntent) {
+        var p = this.calc.getPosition(), r = this.getBoundsRect();
+        this.animateFlippingTo(p, { x: r.pageWidth, y: this.calc.getCorner() === 'bottom' ? r.height : 0 }, false);
+        return;
+      }
+      if (this.calc && flipBook.getOrientation() === 'portrait' && this.calc.getDirection() === dragIntent) {
+        var pos = this.calc.getPosition();
+        var rect = this.getBoundsRect();
+        if (pos.x > 0 && pos.x <= rect.pageWidth * 0.5) {
+          var y = this.calc.getCorner() === 'bottom' ? rect.height : 0;
+          this.animateFlippingTo(pos, { x: -rect.pageWidth, y: y }, true);
+          return;
+        }
+      }
+      return original.apply(this, arguments);
+    };
+  }
+
+  function go(dir) {
+    if (!pf) return;
+    if (reduceMotion) { dir > 0 ? pf.turnToNextPage() : pf.turnToPrevPage(); onPageChange(pf.getCurrentPageIndex()); }
+    else { dir > 0 ? pf.flipNext() : pf.flipPrev(); }
+  }
+  function goTo(i) {
+    if (!pf) return;
+    i = Math.max(0, Math.min(total - 1, i));
+    if (reduceMotion) { pf.turnToPage(i); onPageChange(pf.getCurrentPageIndex()); } else pf.flip(i);
+  }
+
+  prevBtn.addEventListener('click', function () { go(-1); });
+  nextBtn.addEventListener('click', function () { go(1); });
+  document.addEventListener('keydown', function (e) {
+    if (e.altKey || e.ctrlKey || e.metaKey || (zoom && zoom.open)) return;
+    if (e.key === 'ArrowRight' || e.key === 'PageDown') { e.preventDefault(); go(1); }
+    else if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); go(-1); }
+    else if (e.key === 'Home') { e.preventDefault(); goTo(0); }
+    else if (e.key === 'End') { e.preventDefault(); goTo(total - 1); }
+  });
+
+  var t = null;
+  window.addEventListener('resize', function () { clearTimeout(t); t = setTimeout(build, 150); });
+  // Design's opening.js shows the book by adding body.opened: build or resize the book then.
+  new MutationObserver(function () { requestAnimationFrame(build); })
+    .observe(document.body, { attributes: true, attributeFilter: ['class'] });
+
+  // ---- zoom view ----
+  var zoom = document.querySelector('dialog.zoom-view');
+  var zoomScroll = zoom && zoom.querySelector('.zoom-scroll');
+  var level = 1;
+  function setLevel(z) {
+    level = Math.max(1, Math.min(4, z));
+    zoomScroll.style.setProperty('--z', level);
+    zoom.querySelector('.zoom-out').disabled = level <= 1;
+    zoom.querySelector('.zoom-in').disabled = level >= 4;
+  }
+  if (zoom && zoomBtn) {
+    zoomBtn.addEventListener('click', function () {
+      var holder = document.createElement('div');
+      holder.className = 'zoom-pages';
+      visiblePages().forEach(function (n) {
+        var src = pages[n - 1].querySelector('img');
+        var img = document.createElement('img');
+        img.src = src.currentSrc || src.src;
+        img.alt = src.alt;
+        img.width = src.width; img.height = src.height;
+        holder.appendChild(img);
+      });
+      zoomScroll.replaceChildren(holder);
+      setLevel(1);
+      zoom.showModal();
+      zoom.querySelector('.zoom-close').focus();
+    });
+    zoom.querySelector('.zoom-in').addEventListener('click', function () { setLevel(level + 1); });
+    zoom.querySelector('.zoom-out').addEventListener('click', function () { setLevel(level - 1); });
+    zoom.querySelector('.zoom-close').addEventListener('click', function () { zoom.close(); });
+    zoom.addEventListener('close', function () { zoomScroll.replaceChildren(); zoomBtn.focus(); });
+  }
+
+  // Native pinch-zoom on the page: Design's CSS can react to body.zoomed.
+  if (window.visualViewport) {
+    var onZoom = function () { document.body.classList.toggle('zoomed', window.visualViewport.scale > 1.05); };
+    window.visualViewport.addEventListener('resize', onZoom);
+  }
+
+  build();
+})();
