@@ -98,6 +98,7 @@
   }
 
   // ---------- setup ----------
+  document.documentElement.classList.add('js-book');   // book.css hides the unbuilt pages (see there)
   var book = document.getElementById('book');
   if (!book) { D('abort', { why: '#book not found' }); return; }
   var stage = book.parentElement;
@@ -105,7 +106,11 @@
   var total = pages.length;
   if (!total) { D('abort', { why: 'no .page elements' }); return; }
   var firstImg = pages[0].querySelector('img');
-  var RATIO = firstImg.width / firstImg.height;          // page width / height, from the img attributes
+  // Page width / height from the img's width/height ATTRIBUTES (1100 × 1528). Not img.width/height: those are
+  // the rendered size, which in WebKit (iPhone Safari and Chrome) is 0 × 0 before the book is built, giving
+  // NaN sizes and a 0 × 0 book. That was the blank book on the boss's iPhone.
+  var RATIO = (+firstImg.getAttribute('width') || firstImg.naturalWidth) / (+firstImg.getAttribute('height') || firstImg.naturalHeight);
+  if (!(RATIO > 0.2 && RATIO < 5)) RATIO = 1100 / 1528;
   var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   var forceFail = /[?&]debug=bookfail\b/.test(location.search);
   D('start', { sizes: sizes(), libraryLoaded: !!(window.St && window.St.PageFlip), forceFail: forceFail, reduceMotion: !!reduceMotion });
@@ -474,7 +479,7 @@
         var img = document.createElement('img');
         img.src = src.currentSrc || src.src;
         img.alt = src.alt;
-        img.width = src.width; img.height = src.height;
+        img.width = +src.getAttribute('width') || src.naturalWidth; img.height = +src.getAttribute('height') || src.naturalHeight;
         holder.appendChild(img);
       });
       zoomScroll.replaceChildren(holder);
