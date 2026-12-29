@@ -65,9 +65,18 @@
     var m = measure();
     if (m.hidden) return;                        // stage not visible yet (opening cover): wait
     if (pf && m.mode === mode && m.w + 'x' + m.h === size) return;
-    if (pf) {                                    // StPageFlip removes the pages on destroy: put them back
+    if (pf) {
+      // Rotation / resize: rebuild the book. StPageFlip's destroy() removes the WHOLE #book element
+      // (block.remove()), so first put an empty copy of it in its place, then move the pages into it.
+      var fresh = book.cloneNode(false);
+      fresh.classList.remove('stf__parent');
+      fresh.removeAttribute('style');
+      book.parentNode.insertBefore(fresh, book);
+      var hadFocus = book.contains(document.activeElement);
       pf.destroy();
+      book = fresh;
       pages.forEach(function (p) { p.removeAttribute('style'); book.appendChild(p); });
+      if (hadFocus) book.focus({ preventScroll: true });
     }
     mode = m.mode; size = m.w + 'x' + m.h;
     book.style.width = (mode === 'spread' ? 2 * m.w : m.w) + 'px';
@@ -100,8 +109,8 @@
     var f = (x - r.left) / r.width;
     dragIntent = f >= 0.6 ? 0 : f <= 0.4 ? 1 : -1;
   }
-  book.addEventListener('mousedown', function (e) { noteDragStart(e.clientX); }, true);
-  book.addEventListener('touchstart', function (e) { if (e.touches[0]) noteDragStart(e.touches[0].clientX); }, { capture: true, passive: true });
+  stage.addEventListener('mousedown', function (e) { noteDragStart(e.clientX); }, true);   // on the stage: #book is replaced on rotation
+  stage.addEventListener('touchstart', function (e) { if (e.touches[0]) noteDragStart(e.touches[0].clientX); }, { capture: true, passive: true });
 
   function fixPortraitDragRelease(flipBook) {
     var fc = flipBook.getFlipController && flipBook.getFlipController();
@@ -149,8 +158,16 @@
     else if (e.key === 'End') { e.preventDefault(); goTo(total - 1); }
   });
 
+  // Rebuild when the space for the book changes: rotation, window resize, and on phones the browser
+  // toolbar showing/hiding or the layout settling after load (that last one blanked the book on a
+  // first visit, because the old rebuild lost #book).
   var t = null;
-  window.addEventListener('resize', function () { clearTimeout(t); t = setTimeout(build, 150); });
+  function soon() { clearTimeout(t); t = setTimeout(build, 150); }
+  window.addEventListener('resize', soon);
+  window.addEventListener('orientationchange', soon);
+  if (window.ResizeObserver) new ResizeObserver(soon).observe(stage);
+  // Back/forward cache (Safari, Chrome): the page is restored as it was; check the size again.
+  window.addEventListener('pageshow', function (e) { if (e.persisted) soon(); });
   // Design's opening.js shows the book by adding body.opened: build or resize the book then.
   new MutationObserver(function () { requestAnimationFrame(build); })
     .observe(document.body, { attributes: true, attributeFilter: ['class'] });
